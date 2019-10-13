@@ -4,6 +4,11 @@ The class responsible for managing the view of PDF documents is called **PDFView
 
 The code snippet below illustrates how to integrate the viewer framework in your widget:
 ```
+from PyQt4.QtGui import (
+    QMessageBox,
+    QWidget
+)
+
 from stdm.network.cmis_manager import (
     PDFViewerException,
     PDFViewerProxy
@@ -12,7 +17,14 @@ from stdm.network.cmis_manager import (
 class PDFViewerWidget(QWidget):
     def __init__(self, parent=None):
         # Create instance of viewer proxy
-        self._pdf_proxy = PDFViewerProxy(self)
+        try:
+            self._pdf_proxy = PDFViewerProxy(self)
+        except PDFViewerException as pve:
+            QMessageBox.warning(
+                self,
+                'View PDF Error',
+                str(pve)
+            )
         
         # Connect signal that shows error messages
         self._pdf_proxy.error.connect(
@@ -30,9 +42,16 @@ class PDFViewerWidget(QWidget):
 
     def view_document(self):
         # Function/slot raised to view a document.
-        self._pdf_proxy.view_document(
+        try:
+            self._pdf_proxy.view_document(
                 doc_uuid,
                 doc_name
+            )
+        except PDFViewerException as pve:
+            QMessageBox.warning(
+                self,
+                'View PDF Error',
+                str(pve)
             )
 ```
 The _doc_uuid_ and _doc_name_ variables refer to _document_identifier_ and _name_ properties respectively in an entity's supporting document object.
