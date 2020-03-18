@@ -193,7 +193,7 @@ if not conn_status:
     return
 
 # Create doc mapper for managing the upload of the certificate
-cmis_doc_mapper = CmisEntityDocumentMapper(
+cert_doc_mapper = CmisEntityDocumentMapper(
                         cmis_mgr,
                         doc_model_cls=cert_doc_cls,
                         entity_name=CERT_ENTITY_NAME
@@ -213,19 +213,19 @@ for doc in cert_doc_types:
     doc_type = doc.value
     code = doc.code
     doc_type_id = doc.id
-    cmis_doc_mapper.add_document_type(doc_type, code, doc_type_id)
+    cert_doc_mapper.add_document_type(doc_type, code, doc_type_id)
 
 # Once we have configured the document mapper, then we can go ahead and upload the document.
 # The required arguments are the file path and the corresponding name of the document type.
-cmis_doc = cmis_doc_mapper.upload_document(CERT_PATH, CERT_DOC_TYPE)
+cert_doc = cert_doc_mapper.upload_document(CERT_PATH, CERT_DOC_TYPE)
 
 # The code above uploads the PDF file to the staging Temp folder. If the upload is successful,
 # it returns a cmislib.domain.Document object.
 # We can get the unique identifier of the document for subsequent optional operations such as 
 # removing the document.
-cmis_props = cmis_doc.getProperties()
+cmis_props = cert_doc.getProperties()
 doc_uuid = cmis_props['cmis:versionSeriesId']
-# To remove the document, use 'cmis_doc_mapper.remove_document(CERT_DOC_TYPE, doc_uuid)'
+# To remove the document, use ‘cert_doc_mapper.remove_document(CERT_DOC_TYPE, doc_uuid)'
 
 # Now lets create our SQLAlchemy object for saving textual data and document metadata to the DB.
 cert_db = cert_cls()
@@ -238,7 +238,7 @@ cert_db.archive_date = datetime.now()
 # 'persist_documents' use a string value that uniquely identifies the document otherwise the 
 # operation will fail since each file in a folder in the CMIS server needs to be unique, else if 
 # not specified then the document mapper will assign a unique UUID for the file.
-cert_db_docs = cmis_doc_mapper.persist_documents(CERT_NUMBER)
+cert_db_docs = cert_doc_mapper.persist_documents(CERT_NUMBER)
 
 # Set the 'documents' attribute of our certificate object for the metadata to be attached
 cert_db.documents = cert_db_docs
