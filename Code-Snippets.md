@@ -60,3 +60,50 @@ TODO:
 * Automatically set the installation path of Google Chrome so that the path does not have to be added to the search directories manually.
 * Automatically close relevant Google Chrome windows when **PDFViewerProxy** object is deleted.
 * Append document type to Google Chrome window title (dependent on whether capability is provided by Google Chrome Extensions API).
+
+## 2. Highlighting Reference Plot during Certificate Generation
+The snippet below illustrates how to enable the highlighting of the reference plot during the process of generating a certificate of land hold title. The code also enables labeling of features using values in the _plot_number_ field.
+
+```
+# Style reference plot using its primary key
+filter_exp = '"id" = ' + plot.id
+scheme_symbol = QgsSymbolV2.defaultSymbol(
+	layer.geometryType()
+)
+rule_renderer = QgsRuleBasedRendererV2(scheme_symbol)
+root_rule = rule_renderer.rootRule()
+
+# Rule for highlighting reference plot
+scheme_rule = root_rule.children()[0].clone()
+scheme_rule.setLabel('Reference Plot')
+scheme_rule.setFilterExpression(filter_exp)
+scheme_symbol_layer = scheme_rule.symbol().symbolLayer(0)
+scheme_symbol_layer.setFillColor(Qt.yellow)
+scheme_symbol_layer.setOutlineColor(Qt.black)
+root_rule.appendChild(scheme_rule)
+
+# Rule for all 'other' plots
+def_rule = root_rule.children()[0].clone()
+def_rule.setLabel('Plots')
+def_rule.setIsElse(True)
+def_symbol_layer = def_rule.symbol().symbolLayer(0)
+def_symbol_layer.setFillColor(Qt.transparent)
+def_symbol_layer.setOutlineColor(Qt.black)
+root_rule.appendChild(def_rule)
+
+# Remove default rule
+root_rule.removeChildAt(0)
+
+# Set renderer
+layer.setRendererV2(rule_renderer)
+
+# Enable labeling
+layer.setCustomProperty("labeling", "pal")
+layer.setCustomProperty("labeling/enabled", "true")
+layer.setCustomProperty("labeling/fontFamily", "Arial")
+layer.setCustomProperty("labeling/fontSize", "8")
+layer.setCustomProperty("labeling/fieldName", "plot_number")
+layer.setCustomProperty("labeling/placement", "0")
+
+layer.triggerRepaint()
+```
