@@ -64,6 +64,15 @@ TODO:
 ## 2. Highlighting Reference Plot during Certificate Generation
 The snippet below illustrates how to enable the highlighting of the reference plot during the process of generating a certificate of land hold title. The code also enables labeling of features using values in the _plot_number_ field.
 
+First ensure that the following classes have been imported:
+```
+from qgis.core import (
+    QgsRuleBasedRendererV2,
+    QgsSymbolV2
+)
+```
+Then incorporate the snippet below:
+
 ```
 # Style reference plot using its primary key
 filter_exp = '"id" = ' + plot.id
