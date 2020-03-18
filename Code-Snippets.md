@@ -118,7 +118,7 @@ layer.triggerRepaint()
 ```
 
 ## 3. Using the CMIS Framework to Upload Supporting Documents
-The `stdm.network.cmis_manager` module provides a flexible framework that can be used to upload supporting documents to a [CMIS](http://docs.oasis-open.org/cmis/CMIS/v1.1/CMIS-v1.1.html) server. In the background, it uses the Apache Chemistry [cmislib](https://chemistry.apache.org/python/docs/) to connect to any CMIS-compatible content repository. 
+The `stdm.network.cmis_manager` module provides a flexible framework for uploading supporting documents to a [CMIS](http://docs.oasis-open.org/cmis/CMIS/v1.1/CMIS-v1.1.html) server. In the background, it uses the Apache Chemistry [cmislib](https://chemistry.apache.org/python/docs/) to connect to any CMIS-compatible content repository. 
 
 The framework consists of three main classes:
 * `CmisManager` - contains generic helper functions for connecting to a CMIS server and managing folders as well as documents therein;
@@ -216,7 +216,7 @@ for doc in cert_doc_types:
     cmis_doc_mapper.add_document_type(doc_type, code, doc_type_id)
 
 # Once we have configured the document mapper, then we can go ahead and upload the document.
-# The arguments are the file path and the corresponding name of the supporting document.
+# The required arguments are the file path and the corresponding name of the document type.
 cmis_doc = cmis_doc_mapper.upload_document(CERT_PATH, CERT_DOC_TYPE)
 
 # The code above uploads the PDF file to the staging Temp folder. If the upload is successful,
@@ -227,7 +227,7 @@ cmis_props = cmis_doc.getProperties()
 doc_uuid = cmis_props['cmis:versionSeriesId']
 # To remove the document, use 'cmis_doc_mapper.remove_document(CERT_DOC_TYPE, doc_uuid)'
 
-# Lets create our SQLAlchemy object for saving textual data and document metadata to the DB.
+# Now lets create our SQLAlchemy object for saving textual data and document metadata to the DB.
 cert_db = cert_cls()
 
 # Set current date/time
@@ -243,7 +243,7 @@ cert_db_docs = cmis_doc_mapper.persist_documents(CERT_NUMBER)
 # Set the 'documents' attribute of our certificate object for the metadata to be attached
 cert_db.documents = cert_db_docs
 
-# Finally we save the object, it will also update the corresponding supporting documents tables
+# Finally save the object, it will also update the corresponding supporting documents tables
 cert_db.save()
 
 print 'Certificate successfully saved!'
