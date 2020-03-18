@@ -133,4 +133,118 @@ where:
 * _Context Folder_ corresponds to the root folder under which all the FLTS related folders and documents will be stored. This folder **MUST** be manually created once the CMIS server has been installed and configured;
 * _Temp_ corresponds to a staging folder where files are temporarily uploaded and subsequently moved to the corresponding entity's folder when the entity data is saved in the database.
 
-All folders and files under the context folder are automatically created based on the parameters specified in a `CmisEntityDocumentMapper` class.
+All folders, including _Temp_, and files under the context folder are automatically created based on the parameters specified in a `CmisEntityDocumentMapper` class.
+
+Lets see how to use these framework using a (hypothetical) example where the requirement is to archive a signed and scanned certificate together with the current timestamp.
+
+### Prerequisites
+* An entity named _Certificate_ has been created in the current profile;
+* A datetime field named _archive_date_ has been defined in the _Certificate_ entity;
+* The _Certificate_ entity has a supporting document type named _Archive_ defined in its configuration.
+
+```
+from datetime import datetime
+
+from stdm.settings import current_profile
+from stdm.data.configuration import entity_model
+from stdm.data.pg_utils import export_data
+from stdm.network.cmis_manager import (
+    CmisDocumentMapperException,
+    CmisManager,
+    CmisEntityDocumentMapper
+)
+
+
+CERT_PATH = 'C:/Documents/Scans/MLD.003A.pdf'
+CERT_ENTITY_NAME = 'Certificate'
+CERT_DOC_TYPE = 'Archive'
+CERT_NUMBER = 'MLD.003A'
+
+# Get current profile
+curr_profile = current_profile()
+
+# Exit if the current profile is not set
+if not curr_profile:
+    return
+
+# Get the certificate entity in the configuration
+cert_entity = curr_profile.entity(CERT_ENTITY_NAME)
+
+# Similarly, if not defined then exit
+if not cert_entity:
+    return
+
+# Then we need to get the entity's model class including the one for storing the
+# metadata of the supporting documents. These are SQLAlchemy classes.
+cert_cls, cert_doc_cls = entity_model(
+            cert_entity,
+            with_supporting_document=True
+        )
+
+# Create an instance of the CMIS manager
+cmis_mgr = CmisManager()
+
+# Test connection to the CMIS server using connection details 
+# specified in the settings
+conn_status = cmis_mgr.connect()
+
+if not conn_status:
+    print 'Connection to the CMIS server failed. Check URL and/or login credentials.'
+    return
+
+# Create doc mapper for managing the upload of the certificate
+cmis_doc_mapper = CmisEntityDocumentMapper(
+                        cmis_mgr,
+                        doc_model_cls=cert_doc_cls,
+                        entity_name=CERT_ENTITY_NAME
+                    )
+
+# Get the name of the lookup table containing the document types associated with 
+# the certificate entity
+cert_doc_type_table = cert_entity.supporting_doc.document_type_entity.name
+
+# Get the primary key, name and code of the certificate document type in the lookup
+cert_doc_types = export_data(cert_doc_type_table)
+
+# Map the required document types to the Cmis document mapper. In this case, we 
+# only specified one document type for the certificate hence the code below will 
+# only loop once
+for doc in cert_doc_types:
+    doc_type = doc.value
+    code = doc.code
+    doc_type_id = doc.id
+    cmis_doc_mapper.add_document_type(doc_type, code, doc_type_id)
+
+# Once we have configured the document mapper, then we can go ahead and upload the document.
+# The arguments are the file path and the corresponding name of the supporting document.
+cmis_doc = cmis_doc_mapper.upload_document(CERT_PATH, CERT_DOC_TYPE)
+
+# The code above uploads the PDF file to the staging Temp folder. If the upload is successful,
+# it returns a cmislib.domain.Document object.
+# We can get the unique identifier of the document for subsequent optional operations such as 
+# removing the document.
+cmis_props = cmis_doc.getProperties()
+doc_uuid = cmis_props['cmis:versionSeriesId']
+# To remove the document, use 'cmis_doc_mapper.remove_document(CERT_DOC_TYPE, doc_uuid)'
+
+# Lets create our SQLAlchemy object for saving textual data and document metadata to the DB.
+cert_db = cert_cls()
+
+# Set current date/time
+cert_db.archive_date = datetime.now()
+
+# Move the certificate from Temp to the entity's folder hierarchy and return the corresponding 
+# SQAlchemy objects (as a list) containing the documents' metadata. When using the function 
+# 'persist_documents' use a string value that uniquely identifies the document otherwise the 
+# operation will fail since each file in a folder in the CMIS server needs to be unique, else if 
+# not specified then the document mapper will assign a unique UUID for the file.
+cert_db_docs = cmis_doc_mapper.persist_documents(CERT_NUMBER)
+
+# Set the 'documents' attribute of our certificate object for the metadata to be attached
+cert_db.documents = cert_db_docs
+
+# Finally we save the object, it will also update the corresponding supporting documents tables
+cert_db.save()
+
+print 'Certificate successfully saved!'
+```
