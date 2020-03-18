@@ -127,3 +127,10 @@ The framework consists of three main classes:
 
 The framework produces a directory structure (in the CMIS server) as illustrated below:
 
+[[images/file_hierarchy.png]]
+
+where:
+* _Context Folder_ corresponds to the root folder under which all the FLTS related folders and documents will be stored. This folder **MUST** be manually created once the CMIS server has been installed and configured;
+* _Temp_ corresponds to a staging folder where files are temporarily uploaded and subsequently moved to the corresponding entity's folder when the entity data is saved in the database.
+
+All folders and files under the context folder are automatically created based on the parameters specified in a `CmisEntityDocumentMapper` class.
