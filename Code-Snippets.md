@@ -116,3 +116,14 @@ layer.setCustomProperty("labeling/placement", "0")
 
 layer.triggerRepaint()
 ```
+
+## 3. Using the CMIS Framework to Upload Supporting Documents
+The `stdm.network.cmis_manager` module provides a flexible framework that can be used to upload supporting documents to a [CMIS](http://docs.oasis-open.org/cmis/CMIS/v1.1/CMIS-v1.1.html) server. In the background, it uses the Apache Chemistry [cmislib](https://chemistry.apache.org/python/docs/) to connect to any CMIS-compatible content repository. 
+
+The framework consists of three main classes:
+* `CmisManager` - contains generic helper functions for connecting to a CMIS server and managing folders as well as documents therein;
+* `CmisEntityDocumentMapper`- uses the `CmisManager` to handle the upload and removal of documents pertaining to an STDM Entity object. An entity's supporting document must be enabled in the configuration in order to use this class as will be shown in the subsequent section below;
+* `CmisDocumentMapperException` - wraps errors that are thrown by the `CmisEntityDocumentMapper` class. These include, but not limited to, errors related to creation or deletion of an entity's document type folder(s), missing context folder, missing `CmisManager` attribute, missing document type mapping in the mapper class etc.
+
+The framework produces a directory structure (in the CMIS server) as illustrated below:
+
