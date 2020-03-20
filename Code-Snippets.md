@@ -248,3 +248,6 @@ cert_db.save()
 
 print 'Certificate successfully saved!'
 ```
+
+Based on the example above, the resulting directory structure in the CMIS server will be as shown below:
+[[images/certificate_archive.png]]
