@@ -1,0 +1,1 @@
+## Configuration of PostgreSQL Oracle Foreign Data Wrapper
